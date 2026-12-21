@@ -1,0 +1,9 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# helm template does not set metadata.namespace on every object (e.g. the
+# Deployments), so set it here for all namespaced resources.
+namespace: spark-operator
+resources:
+  - namespace.yaml
+  - spark-operator.yaml
+  - aggregated-roles.yaml
