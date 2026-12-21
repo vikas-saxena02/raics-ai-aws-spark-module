@@ -1,0 +1,7 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# RAICS.AI overlay. Put RAICS.AI-specific patches and extra resources here
+# (e.g. the spark-operator metrics AuthorizationPolicy when metrics are enabled),
+# never in manifests/base, which scripts/render.sh regenerates.
+resources:
+  - ../../base
