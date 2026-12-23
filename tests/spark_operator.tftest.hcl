@@ -95,3 +95,19 @@ run "profile_users_can_use_spark_crds" {
     error_message = "kubeflow-spark-edit must aggregate into kubeflow-edit"
   }
 }
+
+run "cluster_scoped_objects_have_no_namespace" {
+  command = plan
+  plan_options {
+    target = [data.kustomization_build.spark_operator]
+  }
+
+  assert {
+    condition = alltrue([
+      for id in data.kustomization_build.spark_operator.ids :
+      strcontains(id, "/_/")
+      if can(regex("/(Namespace|ClusterRole|ClusterRoleBinding|CustomResourceDefinition|MutatingWebhookConfiguration|ValidatingWebhookConfiguration)/", id))
+    ])
+    error_message = "Cluster-scoped objects must not set metadata.namespace (kbst/kustomization rejects them at plan time)"
+  }
+}

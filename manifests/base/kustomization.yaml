@@ -7,3 +7,14 @@ resources:
   - namespace.yaml
   - spark-operator.yaml
   - aggregated-roles.yaml
+# The chart sets metadata.namespace on its ClusterRoles and ClusterRoleBindings.
+# The API server ignores it, but kbst/kustomization rejects cluster-scoped
+# objects that carry a namespace, so strip it here (survives re-renders).
+patches:
+  - target:
+      group: rbac.authorization.k8s.io
+      kind: ClusterRole|ClusterRoleBinding
+      name: spark-operator-.*
+    patch: |-
+      - op: remove
+        path: /metadata/namespace
