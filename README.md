@@ -30,7 +30,8 @@ manifests/
     spark-operator.yaml      GENERATED from the upstream chart. Never hand-edit.
     namespace.yaml           spark-operator Namespace
     aggregated-roles.yaml    Kubeflow aggregated ClusterRoles (from community distribution)
-    kustomization.yaml       Sets namespace: spark-operator on all namespaced objects
+    kustomization.yaml       Sets namespace: spark-operator on namespaced objects;
+                             strips the chart's namespace from cluster-scoped RBAC
   overlays/raics/
     kustomization.yaml       RAICS.AI patches and extra resources go here
 main.tf                      kustomization_build + kustomization_resource (p0/p1/p2)
@@ -54,11 +55,17 @@ integration, but render the chart ourselves at a newer version.
 | Aggregated ClusterRoles (`kubeflow-spark-admin/edit/view`, incl. `sparkconnects`) | `base/aggregated-roles.yaml` | copied verbatim | `manifests/base/aggregated-roles.yaml` |
 | Namespace | `kubeflow` | **`spark-operator`** (RAICS.AI deviation) | `manifests/base/kustomization.yaml` |
 | Prometheus metrics | chart default (on) | **off** (RAICS.AI deviation) | render value `prometheus.metrics.enable=false` |
+| No namespace on cluster-scoped RBAC | not needed (applied with kubectl, which ignores it) | chart's `metadata.namespace` removed from `spark-operator-*` ClusterRoles/ClusterRoleBindings | JSON6902 patch in `manifests/base/kustomization.yaml` |
 
 Why the sidecar labels matter: the API server is not in the mesh, so a meshed
 webhook pod fails the TLS handshake (kubeflow/spark-operator#3090). Upstream
 disables injection on both operator pods; we do the same. Spark **driver and
 executor** pods in Profile namespaces still get native sidecars (see below).
+
+Why the RBAC namespace strip matters: the chart stamps `metadata.namespace` on
+its ClusterRoles and ClusterRoleBindings. The API server ignores it, but
+kbst/kustomization fails the plan with `is not namespace scoped but has
+metadata.namespace set`. The patch lives in the base, so a re-render keeps it.
 
 Why the aggregated roles matter: `kubeflow-edit` predates the `SparkConnect`
 CRD, so without these roles Profile users get a 403 creating a `SparkConnect`.
